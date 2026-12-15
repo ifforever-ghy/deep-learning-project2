@@ -8,4 +8,6 @@ parent/** -text
 model/*.json -text
 model/adapter/* -text
 results/*.csv -text
+notebooks/archive/** -text
+results/history/** -text
 

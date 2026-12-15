@@ -1,5 +1,5 @@
 seed,credit,reward,active,course_rescored_active,correct,target
-2026,uniform,course,574,574,296,46
+2026,uniform,course,,,296,46
 2026,prefix,course,589,589,294,45
 2026,uniform,digits,613,610,294,45
 2026,prefix,digits,609,601,294,46

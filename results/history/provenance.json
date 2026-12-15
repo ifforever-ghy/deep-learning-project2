@@ -1,0 +1,20 @@
+[
+  {
+    "experiment": "EXP077_arm1_42",
+    "notebook": "NYU_Phase_VIII_Credit.ipynb",
+    "original_sha256": "640417b8feab89636b4b812ca53b1119711c39f5a4a4d8dac4d349748004d4ec",
+    "public_sha256": "91e5f9785b1a241f9a9a16c96a402dba9b4008374aef1c4fbe14b7f7d6ddb19d",
+    "history_sha256": "80cfb885db8f7d92992a6c57f22c50b0502ae2c8471ac0c9aa1c8f5a70fd2bac",
+    "raw_log_sha256": "246b3d906c64eb11c1d7edb380ecc17609dfd7384c8ef8940229d0dea6454379",
+    "public_log_sha256": "144471fdccb34239d014d0ca876e2cafe70383619fffc6b55c08df23f87262a4"
+  },
+  {
+    "experiment": "EXP089_short14",
+    "notebook": "NYU_Phase_XI_Rank14.ipynb",
+    "original_sha256": "5f8492d6a39f81c6a68c8effb81104d345542840628ed707454157b3c5bef7b9",
+    "public_sha256": "c6d10ec84d7f502ebd30d3f49eca262e2de83b6bbb01bd8b5c586aebd1f67067",
+    "history_sha256": "f1f42a423726ddcd91eb3b29545d63cdda4ffc4921da2aba1d21abf99a1cc8c5",
+    "raw_log_sha256": "1dd23930c953baaf593b0351b34f7c65c82e55fbb3472ce73c67cfb0fc46e8c5",
+    "public_log_sha256": "0fdbd170697db25736d0cfa7972fdfc8f6abcc467b31a7d2663e10294d6d916f"
+  }
+]

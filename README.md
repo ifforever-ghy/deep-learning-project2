@@ -18,6 +18,10 @@ Kaggle scored the submitted rank-14 file **0.97222 public** and **0.97857 privat
 
 ## Start here
 
+For a table-by-table guide, see [Experiments and evidence](EXPERIMENTS.md). The [training history notebook](training_history.ipynb) checks all 187 logging intervals against the original sampled group counts and plots reward, loss, gradient norm and learning rate. It runs on CPU without course files or model downloads.
+
+The [early training notebook](notebooks/archive/NYU_Project2_GRPO.ipynb) preserves the original Colab warm-start cells without saved outputs. The [Phase VIII](notebooks/archive/NYU_Phase_VIII_Credit.ipynb) and [Phase XI](notebooks/archive/NYU_Phase_XI_Rank14.ipynb) notebooks preserve the original executed reviews. Their optional training cells were disabled. For a new run from this repository use the portable commands below and in the experiment guide.
+
 [The executed notebook](analysis.ipynb) verifies the archived training records, plots the paired runs and reward curves, and includes an independent GPU replay. [Submitted weights](model/adapter/adapter_model.safetensors) and [parent weights](parent/adapter/adapter_model.safetensors) are stored directly in Git. No separate download or cloud account is required for either adapter.
 
 The course data are distributed separately. Put the original files in `data/train.csv`, `data/validation.csv` and `data/test.csv` without resaving them. Keep the original line endings. No training command reads test data.
@@ -28,10 +32,11 @@ The original Colab environment used Python 3.13.18 and PyTorch 2.14.1+cu130. See
 python -m pip install -r requirements.txt
 python model/reward.py
 python evaluate.py --csv-only
+python check_early.py --data data
 python check_credit.py
 ```
 
-The first two checks use only the Python standard library. The third tests padding, ties, total signed advantage, dynamic weights and the gradient through a single TRL 0.18.1 loss call on CPU.
+The first three checks use only the Python standard library. The last tests padding, ties, total signed advantage, dynamic weights and the gradient through a single TRL 0.18.1 loss call on CPU. None of these checks train a model.
 
 ## Submitted checkpoint and inference
 
@@ -122,9 +127,9 @@ done
 Use `python evaluate.py --model runs/NAME --output runs/NAME/validation.csv` for each GRPO run. The control script evaluates its own outputs. For the supplied baseline, use the original course starter kit in its own directory with its bundled dependencies.
 
 ```bash
-python baseline.py predict --data validation.csv --output frozen.csv
+python baseline.py predict --data validation.csv --output frozen.csv --batch 32
 python baseline.py train --data train.csv --output starter --steps 150 --rank 8 --lr 2e-5 --seed 42
-python baseline.py predict --data validation.csv --adapter starter/adapter --output baseline.csv
+python baseline.py predict --data validation.csv --adapter starter/adapter --output baseline.csv --batch 32
 ```
 
 ### Reading the evidence

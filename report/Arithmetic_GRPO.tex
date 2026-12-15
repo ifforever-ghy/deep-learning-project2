@@ -36,11 +36,11 @@ I use low-rank adaptation (LoRA) on the query and value projections of Qwen2.5-0
 
 The course splits contain 1,800 training, 300 validation and 600 test questions~\cite{course}. There are six expression families, with 300 training and 50 validation rows apiece. I found no identical expression strings across training and validation. For early screens I held out training rows, grouping multiply--subtract expressions by their unordered pair of factors. This keeps a change in the subtrahend or a reversal of the factors from turning a development item into a near duplicate of a fitting example. The full-data runs later used all 1,800 training rows.
 
-For each input, the final model generated one greedy completion of at most 96 new tokens. The course parser extracted the integer on the last line. All 600 submitted responses parsed successfully. The public and private partitions account for 30\% and 70\% of the test set. The scores in the abstract belong to \texttt{EXP089\_short14}. Its rank-8 parent, \texttt{EXP077\_arm1\_42}, led on validation.
+Each query received one greedy completion of at most 96 new tokens. The same six examples and parser were used throughout the final comparison. All 600 submitted answers parsed successfully. The public and private test partitions contain 30\% and 70\% of the questions, respectively.
 
 \section{Main results}
 
-Table~\ref{tab:main} compares the supplied baseline, the frozen controls and both stages of the submitted model. The submitted model gained 154 correct answers over the supplied GRPO baseline, or 51.33 percentage points. Its advantage over frozen Qwen with the \emph{same} prompt was just one question. The first difference includes the change in demonstrations, decoding budget and training recipe. Only the second holds the inference task fixed.
+The submitted rank-14 adapter (\texttt{EXP089\_short14}) scored \textbf{0.97222 public} and \textbf{0.97857 private} on Kaggle. Its rank-8 parent (\texttt{EXP077\_arm1\_42}) led on validation. Table~\ref{tab:main} shows a gain of 154 answers over the starter GRPO baseline, but only one over frozen Qwen with the same prompt. The larger difference includes changes in demonstrations, decoding budget and training.
 
 \begin{table}[ht]
 \centering\small
@@ -100,7 +100,11 @@ Fourteen of the 17 additional correct answers in Table~\ref{tab:prompt} came fro
 
 \subsection{Group size and training coverage}
 
-The supplied rank-8 baseline used four completions per question, a 64-token limit and KL coefficient 0.02. Its 150 updates at an initial learning rate of $2\times10^{-5}$ took 289 seconds on a Tesla T4. In a training-only screen with 100~multiply--subtract questions and 40 from each other family, increasing the group size from four to eight raised the mean number of target questions solved from 52.33 to 53.67 over three seeds. A larger group increases the chance of sampling distinct rewards. At a fixed batch of 16 completions it halves the number of distinct questions per update. On official validation the three early eight-sample runs solved 278, 277 and 279 questions. None surpassed the previous 279.
+The starter used four samples per question, a 64-token cap and a KL coefficient of 0.02. Its 150 updates at an initial learning rate of $2\times10^{-5}$ took 289 seconds on a Tesla T4.
+
+I compared groups of four and eight on a development split containing 100 multiply--subtract questions and 40 per other family. Within each seed, both arms saw the same 60 training prompts over 30 updates. Holding two questions per update fixed meant doubling the rollout budget from 240 to 480. Mean target accuracy across seeds 42, 17 and 2026 rose from 52.33\% to 53.67\%. The three eight-sample runs on validation scored 278, 277 and 279, so none exceeded the earlier best of 279.
+
+A larger group makes it more likely that at least one sample differs in reward. If independent draws have only two possible outcomes and success probability $p$, the probability of a mixed group is $1-p^G-(1-p)^G$. At $p=0.9$, it rises from 34.38\% for $G=4$ to 56.95\% for $G=8$. This calculation ignores invalid outputs, which can introduce a third reward level. Holding the number of sampled completions fixed instead would halve the number of distinct prompts.
 
 \begin{table}[ht]
 \centering\small
@@ -133,7 +137,9 @@ I froze all base weights of Qwen2.5-0.5B-Instruct~\cite{qwen}. Each selected mat
 \begin{equation}
  24r[(896+896)+(896+128)]=67{,}584r.
 \end{equation}
-Ranks 8 and 14 give 540,672 and 946,176 parameters. Rank 15 would require 1,013,760. Restricting LoRA to query and value left room for a larger rank per projection. An earlier comparison on 100 training-derived multiply--subtract questions gave 51.67 correct on average for rank-8 query/value and 52.67 for rank-4 query/key/value/output. That small difference varied by seed, so I kept the original placement.
+Ranks 8 and 14 give 540,672 and 946,176 parameters. Rank 15 would exceed the budget at 1,013,760. A second allocation spends exactly 540,672 parameters on four rank-4 projections per layer. Adding the key and output projections allows the model to change both sides of the attention score and the output mapping, at the cost of halving the maximum update rank per matrix.
+
+On 100 multiply--subtract development items, query/value scored 51, 52 and 52 at seeds 42, 17 and 2026. All four projections scored 55, 52 and 51. Only seed 42 favored the wider placement.
 
 To expand the parent adapter, I copied its eight rows of $A$ and eight columns of $B$. The extra rows of $A$ used the fresh initialization and the extra columns of $B$ started at zero. With $\alpha/r=2$ in both stages the initial update was unchanged. All 14 dimensions were trainable. The new columns of $B$ acquired nonzero entries during training.
 
@@ -144,6 +150,11 @@ For each question the policy samples $G=8$ completions. The course parser accept
  A_i=\frac{R_i-\bar R}{s_R+10^{-4}} .
 \end{equation}
 When the eight rewards agree, the group supplies no relative policy signal. KL regularization can still contribute. For a completion of $T_i$ unmasked tokens, the usual sequence-normalized coefficient on each token is $A_i/T_i$. This gives a shared opening and a decisive later choice the same signed weight within a response.
+
+\subsection{Sampling, regularization and length}
+I retained the starter temperature of 0.9 and KL coefficient of 0.02 in the main comparisons. Lower temperature can leave eight nearly identical answers. Higher temperature can expose more disagreements but also reward formatting over arithmetic. Of 567 active parent groups, 565 contained both correct and incorrect answers. Only two became active solely because some wrong answers were invalid.
+
+The KL penalty limits movement away from the frozen policy, which already solved 294 validation problems with the final prompt. A large penalty could also suppress useful changes. The mean logged KL estimate was 0.00141 in the parent and 0.00297 during continuation. I used 96 tokens to leave space for both partial products and the final line. The longest validation response used 88 tokens in each run. The fraction of training completions reaching the cap without termination averaged 0.16\% and 0.71\%, respectively. These measurements describe the selected settings. They do not establish an optimum.
 
 \subsection{Prefix-based credit assignment}
 
@@ -181,20 +192,22 @@ Opposite signs still earn 0.1. Correct and invalid responses retain their origin
 
 \begin{table}[ht]
 \centering\small
-\caption{Reward and credit ablation at seed 2026. All four runs used the same 1,800 training questions in the same order for 900 updates. A group is active when its sampled rewards differ.}
+\caption{Reward and credit at seed 2026 with a common order of 1,800 questions and 900 updates. Active groups contain distinct rewards. A dash marks a missing group log for the earlier uniform control.}
 \label{tab:reward}
 \begin{tabular}{llrrr}
 \toprule
 Credit & Reward & Active groups & Multiply--subtract & Validation\\
 \midrule
-Uniform & Course &574&46/50&296/300\\
+Uniform & Course &---&46/50&296/300\\
 Prefix, 18\% & Course &589&45/50&294/300\\
 Uniform & Digit bonus &613&45/50&294/300\\
 Prefix, 18\% & Digit bonus &609&46/50&294/300\\
 \bottomrule\end{tabular}
 \end{table}
 
-In Table~\ref{tab:reward}, the 39-group difference between 574 and 613 combines the scoring change with a change in the trajectories sampled during training. Rescoring the digit-only model's own generations with the course reward leaves 610 active groups. The bonus therefore activated only \textbf{3 of 1,800} groups on those trajectories. Under prefix credit it activated 8, from 601 to 609. This test identifies changes in ties. The bonus may also change advantages in groups that were already active. For example, the prediction 4593 for a label of 4583 matches three digits. It would receive 0.2125 despite the incorrect sum. If all seven other responses earned 1, group standardization would still put this response almost exactly as far below the mean as the course reward would.
+Comparing active-group counts across policies mixes the effect of scoring with differences in the sampled answers. I therefore rescored each digit-bonus run's own completions with the course reward. For uniform credit the count fell from 613 to 610, and for prefix credit it fell from 609 to 601. The bonus broke ties in only 3 and 8 groups out of 1,800, respectively. The held-out score for both digit runs was 294/300 (Table~\ref{tab:reward}).
+
+Digit credit can also change advantages in groups that were already active. For example, 4593 matches three digits of 4583 and would earn 0.2125 despite the incorrect sum. If the other seven answers were correct, standardization would give this answer almost the same negative advantage as before. The reward gap matters more when several different wrong answers share a group.
 
 \subsection{Sensitivity to seed and prefix weight}
 
@@ -237,7 +250,9 @@ For $k$ correct samples out of eight, I used $\lambda=0$ at $k=0,8$, $0.35$ at $
 
 \subsection{Rank and training duration}
 
-The parent used AdamW, seed 42, BF16 base weights, FP32 trainable factors, zero LoRA dropout and a linear learning rate starting at $2\times10^{-6}$. Continuations started at $2\times10^{-7}$. All used two questions per update, eight samples per question, temperature 0.9 and KL coefficient 0.02. The submitted lineage used 14,960 sampled completions and 40.93 minutes of training. Peak allocated GPU memory was 3.93 GiB in both stages. No SFT or additional labeled questions entered this lineage.
+The parent used AdamW, seed 42, BF16 base weights, FP32 LoRA factors, zero dropout and linear decay from $2\times10^{-6}$. For the 75- and 35-step comparisons, I reduced the initial rate tenfold to limit changes to the learned rank-8 directions while the six new directions began to contribute. The smaller rate also leaves fewer opportunities to learn the extra dimensions before decay. This comparison tests width at a common rate. It does not isolate the effect of the rate reduction.
+
+Each update used two questions and eight samples per question. The submitted model required 14,960 sampled completions and 40.93 minutes of training across both stages. Peak allocated GPU memory was 3.93 GiB in each. Neither stage used SFT or additional labeled questions.
 
 \begin{table}[ht]
 \centering\small
@@ -347,16 +362,24 @@ $11+88$ &99&99&109&It returned 109 directly and repeated it on the final line.\\
 
 On $59\times80-82$, both models introduced an extra term of 118. The parent subtracted it and the continuation added it. On the first two errors in Table~\ref{tab:errors}, the model combined correct partial products incorrectly. A terminal reward assigns all these errors the same grade.
 
-Repeated validation influenced both prompt and checkpoint selection. The largest gain came from changing the frozen model's prompt. A stronger test of rank would fix the prompt, training order and stopping rule, then compare multiple seeds at the same update budget.
+\newpage
+\subsection{Checkpoint selection and limitations}
+The 75-step rank-14 continuation beat the matched rank-8 continuation by two answers. This motivated testing whether a shorter run would preserve more of the parent's accuracy. The 35-step model scored one additional correct answer relative to the longer rank-14 run, but still trailed its parent by two questions. The leaderboard result belongs to the exported 35-step adapter. There is no matched leaderboard comparison here that establishes a generalization advantage for rank 14.
+
+Repeated validation influenced prompt and checkpoint selection. The largest gain came from changing the frozen model's prompt. A stronger test of rank would fix the prompt, training order and stopping rule and compare several seeds at each rank with the same training budget.
 
 \subsection{Independent replay}
 
 With the archived decoder on an RTX 5070 Ti and PyTorch 2.8.0, rank 14 again scored 295/300. It recovered $11+88$ but missed $48\times64-67$, giving 100 easy, 100 medium and 95 hard. Rank 8 scored 296/300 with 297 identical answers. Hardware and software changed together. The main comparison uses the original A100 runs.
 
-The repository includes both adapters, the original decoder, training order and executed notebook. I used Hugging Face libraries~\cite{trl} and OpenAI Codex~\cite{codex} for implementation. With the course files in \texttt{data/}, these commands verify the archive, evaluate rank 14 and repeat training.
+\subsection{Reproducing the experiments}
+The repository includes both adapters, the exact decoder, training orders, the original warm-start cells and two archived Colab reviews. The executed training-history notebook checks the original logs against all 1,870 groups. The experiment guide maps each table to its commands. The early placement and group-size screens require a new sampling pass because the original difficulty counts were unavailable. Their reported scores come from the historical experiment records.
+
+I used Hugging Face libraries~\cite{trl} and OpenAI Codex~\cite{codex} for implementation. With the course files in \texttt{data/}, the first two commands check the splits and archive. The third evaluates the submitted adapter. The last two reproduce the training procedure in fresh directories.
 
 \begingroup\footnotesize
 \begin{verbatim}
+python check_early.py --data data
 python audit_results.py --data data
 python evaluate.py --model model --output runs/check/validation.csv
 python train.py parent --seed 42 --out runs/parent

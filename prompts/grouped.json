@@ -1,0 +1,54 @@
+[
+  {
+    "role": "user",
+    "content": "66 - 41"
+  },
+  {
+    "role": "assistant",
+    "content": "66 - 41 = 25\nFINAL: 25"
+  },
+  {
+    "role": "user",
+    "content": "47 * 4"
+  },
+  {
+    "role": "assistant",
+    "content": "47 * 4 = 188\nFINAL: 188"
+  },
+  {
+    "role": "user",
+    "content": "33 + 7 * 8"
+  },
+  {
+    "role": "assistant",
+    "content": "33 + 7 * 8 = 33 + 56 = 89\nFINAL: 89"
+  },
+  {
+    "role": "user",
+    "content": "(37 - 12) * 5"
+  },
+  {
+    "role": "assistant",
+    "content": "(37 - 12) * 5 = 25 * 5 = 125\nFINAL: 125"
+  },
+  {
+    "role": "user",
+    "content": "49 * 78 - 67"
+  },
+  {
+    "role": "assistant",
+    "content": "49 * 78 - 67 = (49 * 70 + 49 * 8) - 67 = (3430 + 392) - 67 = 3822 - 67 = 3755\nFINAL: 3755"
+  },
+  {
+    "role": "user",
+    "content": "52 * 96 - 72"
+  },
+  {
+    "role": "assistant",
+    "content": "52 * 96 - 72 = (52 * 90 + 52 * 6) - 72 = (4680 + 312) - 72 = 4992 - 72 = 4920\nFINAL: 4920"
+  },
+  {
+    "role": "user",
+    "content": "{expression}"
+  }
+]
