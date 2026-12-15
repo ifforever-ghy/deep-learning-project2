@@ -1,0 +1,16 @@
+{
+  "model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "precision": "bf16",
+  "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "max_new_tokens": 96,
+  "batch": 48,
+  "decode": "greedy",
+  "files": {
+    "adapter/adapter_config.json": "687a48647ce22ec000142601dbeafa5b24f699bcb1af25c57274b1be1bee8cef",
+    "adapter/adapter_model.safetensors": "6b1c71eaa1c8122e025dfaf2991a5a6a2bf0eae5215ad5087d680cea69bc7c54",
+    "prompt.json": "7b18fcb6ca5aa19c7740d13e8119a90b94de9ca9cab9ab4d2306562d6a5a93da",
+    "inference.py": "ca3a548f0cea702aac08b43e0a4da44e97a1c6c20264e05c63ad7efcd56ec0a0",
+    "reward.py": "2230f95ef6b24b0a17a1f07a4ece3fb43585f52d354d0ee8ac76fca83982e9db",
+    "requirements.txt": "20d0643050fe6ed5b33c2bd7cc4187245ab1df8c3c05faacbac313843bd73df9"
+  }
+}

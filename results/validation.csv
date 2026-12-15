@@ -14,7 +14,7 @@ phase,experiment,seed,split,easy,medium,hard,correct,n,multiply_subtract,paramet
 5,EXP053_seed2026,2026,validation,99,100,95,294,300,45,540672,60 training rows
 6,EXP054_full,2026,validation,100,100,96,296,300,46,540672,uniform
 6,EXP063_seed42,42,validation,99,100,95,294,300,45,540672,uniform
-6,EXP063_seed17,17,validation,,,,295,300,46,540672,uniform
+6,EXP063_seed17,17,validation,99,100,96,295,300,46,540672,uniform
 8,EXP077_arm1_2026,2026,validation,99,100,95,294,300,45,540672,prefix
 8,EXP077_arm1_42,42,validation,100,100,97,297,300,47,540672,validation leader and parent
 8,EXP077_arm1_17,17,validation,99,100,95,294,300,45,540672,prefix
@@ -31,4 +31,3 @@ phase,experiment,seed,split,easy,medium,hard,correct,n,multiply_subtract,paramet
 10,EXP087_step600,42,validation,,,,293,300,,540672,parent snapshot
 10,EXP087_step750,42,validation,99,100,96,295,300,46,540672,parent snapshot
 11,EXP089_short14,42,validation,99,100,96,295,300,46,946176,35 steps submitted
-

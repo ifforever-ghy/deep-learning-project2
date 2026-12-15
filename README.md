@@ -18,9 +18,11 @@ Kaggle scored the submitted rank-14 file **0.97222 public** and **0.97857 privat
 
 ## Start here
 
-Open [analysis.ipynb](analysis.ipynb) to inspect executed CPU summaries and paired-seed plots. The notebook reads the recorded counts and checks their internal consistency. For a fresh validation run, follow the GPU commands below. The course data are distributed separately. Put the original files in `data/train.csv`, `data/validation.csv` and `data/test.csv` without resaving them. Keep the original line endings. No training command reads test data.
+[The executed notebook](analysis.ipynb) verifies the archived training records, plots the paired runs and reward curves, and includes an independent GPU replay. [Submitted weights](model/adapter/adapter_model.safetensors) and [parent weights](parent/adapter/adapter_model.safetensors) are stored directly in Git. No separate download or cloud account is required for either adapter.
 
-Use Python 3.12 on a single BF16-capable NVIDIA GPU with CUDA PyTorch preinstalled. The experiments used an A100 40 GB for the final comparison and a T4 for the starter baseline. Install the pinned training stack in a clean environment and restart the kernel if using Colab.
+The course data are distributed separately. Put the original files in `data/train.csv`, `data/validation.csv` and `data/test.csv` without resaving them. Keep the original line endings. No training command reads test data.
+
+The original Colab environment used Python 3.13.18 and PyTorch 2.14.1+cu130. See [the environment record](results/environment.json). The independent replay used Python 3.12.14 with PyTorch 2.8.0+cu128. Use a single BF16-capable NVIDIA GPU with CUDA PyTorch installed. The experiments used an A100 40 GB for the final comparison and a T4 for the starter baseline. Install the pinned training stack in a clean environment and restart the kernel if using Colab.
 
 ```bash
 python -m pip install -r requirements.txt
@@ -33,7 +35,7 @@ The first two checks use only the Python standard library. The third tests paddi
 
 ## Submitted checkpoint and inference
 
-The original rank-14 adapter and its manifest are not yet included in this checkout. The following commands require the exported Model directory. Set `--model` to its path or copy its contents into `model/`. Preserve the supplied files byte for byte.
+The [model directory](model) contains the original export. The adapter, prompt, inference script, parser and pinned dependencies are byte-identical to the files listed in the archived model manifest. The [parent directory](parent) is independently runnable. The public repository excludes the course data, private folder URLs, optimizer states and raw rollout text.
 
 ```text
 model/
@@ -47,11 +49,22 @@ model/
 
 ```bash
 python verify.py --model model
+python audit_results.py --data data
 python evaluate.py --model model --validation data/validation.csv --output runs/check/validation.csv
+python evaluate.py --model parent --validation data/validation.csv --output runs/check/parent.csv
 python model/inference.py --input data/test.csv --output runs/check/submission.csv
 ```
 
-Choose a fresh output path for each run. The decoder writes raw text next to each prediction file. The grader checks order and recomputes predictions with the course parser before printing overall, difficulty and expression-family counts. The test command generates answers only. The submission in this repository is the original file. Decoding and adapter hashes can change across runtimes and retraining runs.
+Choose a fresh output path for each run. The decoder writes raw text next to each prediction file. The grader checks order and recomputes predictions with the course parser before printing overall, difficulty and expression-family counts. The test command generates answers only. The submission in this repository is the original file. The archived 600 generations were reparsed with the supplied parser. Every parsed integer matched its submission row. The CSV and the competition export have identical SHA-256 hashes.
+
+### Replaying validation on another GPU
+
+| Adapter | Original A100 | RTX 5070 Ti | Identical predictions |
+|---|---:|---:|---:|
+| Rank 8 | 297/300 | 296/300 | 297/300 |
+| Rank 14 | 295/300 | 295/300 | 298/300 |
+
+The original A100 results define the tables in the report. With the same frozen base revision, prompt, BF16 precision, SDPA, batch size 48 and greedy decoder, the local rank-14 replay recovered validation item 0274 and lost 0211. The software stack and GPU changed together. See the [paired predictions](results/validation_predictions.csv) for all 300 items. The main analysis uses the original counts, including the per-difficulty scores.
 
 | Artifact | SHA-256 |
 |---|---|
@@ -72,11 +85,18 @@ python evaluate.py --model runs/short14 --output runs/short14/validation.csv
 
 The parent makes one pass through 1,800 training questions in 900 updates. Rank expansion copies the eight existing dimensions, initializes six additional columns of B to zero and keeps alpha/rank at two. A fresh optimizer trains all 14 dimensions on 70 questions over 35 updates. The original schedule used 41 multiply–subtract questions in the first 70 draws of a 150-question mined stream. The short run uses its own linear decay.
 
-The training code is a reconstruction from the recorded protocol. To replay a saved stream exactly, supply `--order path/to/planned_order.json` containing a JSON array of training IDs. Without a saved order, the continuation mines the new parent's outcomes and breaks ties with a seeded shuffle. The chosen questions can differ from the archived stream. The submitted CSV must be verified with the original adapter.
+Training uses the [original training ID sequences](orders) for all three full-pass seeds and the 35-step run. The ID files contain no expressions or answers. To repeat the expansion without retraining the parent, use the following commands.
+
+```bash
+python train.py short14 --seed 42 --parent parent --out runs/from_archive
+python evaluate.py --model runs/from_archive --output runs/from_archive/validation.csv
+```
+
+The standard-library audit regenerates the 70 IDs in their exact order from the parent group outcomes. The training entry point consolidates the Colab scripts and uses a fresh optimizer for each continuation. The 35-step endpoint is independently trained with a linear schedule. Retraining can produce different weights on other hardware. For exact checkpoint evaluation use the bundled artifacts.
 
 ### Ablations
 
-The examples below assume the parent is in `runs/parent`. Each continuation starts independently from those weights. The paired credit and supervision comparisons used seeds 2026, 42 and 17. The digit-bonus factorial comparison used seed 2026. The SFT control implements the answer mask and one-epoch schedule as a standalone rerun.
+The continuation examples below use the bundled parent in `parent`. Each continuation starts independently from those weights. The paired credit and supervision comparisons used seeds 2026, 42 and 17. The digit-bonus factorial comparison used seed 2026. The SFT control implements the answer mask and one-epoch schedule as a standalone rerun.
 
 ```bash
 python controls.py frozen --out runs/frozen
@@ -95,7 +115,7 @@ for arm in prefix09 prefix27; do
   python train.py "$arm" --seed 42 --out "runs/$arm"
 done
 for arm in focus mined dynamic continue8 expand14; do
-  python train.py "$arm" --seed 42 --parent runs/parent --out "runs/$arm"
+  python train.py "$arm" --seed 42 --parent parent --out "runs/$arm"
 done
 ```
 
@@ -108,6 +128,9 @@ python baseline.py predict --data validation.csv --adapter starter/adapter --out
 ```
 
 ### Reading the evidence
+
+- [Group records](results/groups.csv) contain all 1,870 training groups from the submitted lineage. [Training blocks](results/training.csv) reproduce Figure 1. [The audit table](results/audit.csv) covers four training-only screens, five full Phase VIII runs and the short continuation. The first four rows use the development split. The remaining six use validation.
+- The original inventory checks covered 573 files in Phase VIII and 61 in Phase XI. The independent log audit reparsed 78,320 sampled completions and 3,240 evaluation records, including training-derived screen and holdout splits. Summaries for the other phases come from their experiment trackers.
 
 - [Validation results](results/validation.csv) give counts on the same 300 questions. Empty fields indicate unavailable breakdowns. Early development screens used training-derived holdouts and are discussed separately in the paper.
 - [Matched controls](results/controls.csv) compare training coverage, SFT and credit assignment. [Reward controls](results/rewards.csv) separate new ties broken by reward shaping from differences in the sampled strings.

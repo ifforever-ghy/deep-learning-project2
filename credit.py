@@ -4,8 +4,8 @@ from trl import GRPOTrainer
 
 
 @torch.no_grad()
-def coefficients(ids, mask, advantage, group_size, mass):
-    """Return the uniform and mixed coefficients. No gradient through rewards.
+def correction(ids, mask, advantage, group_size, mass):
+    """Return uniform credit and the signed correction. No gradient through rewards.
 
     Each consecutive group_size rows is one problem. Two sequences stay
     together until the first different token or the end of either sequence.
@@ -17,13 +17,20 @@ def coefficients(ids, mask, advantage, group_size, mass):
     uniform = a * mask / length
     x = ids.reshape(-1, group_size, ids.size(-1))
     live = mask.reshape_as(x).bool()
-    same = (x[:, :, None] == x[:, None, :]) & live[:, :, None] & live[:, None, :]
+    same = (x[:, :, None] == x[:, None, :]) & (live[:, :, None] == live[:, None, :])
     same = (same.logical_not().long().cumsum(-1) == 0).float()
     means = (same * a.reshape(-1, 1, group_size, 1)).sum(2) / same.sum(2).clamp_min(1)
     initial = a.reshape(-1, group_size, 1).mean(1, keepdim=True).expand(-1, group_size, 1)
     change = torch.diff(means, dim=-1, prepend=initial).reshape_as(mask) * mask
     local = change + (a - change.sum(-1, keepdim=True)) * mask / length
-    return uniform, uniform + mass * (local - uniform)
+    shift = mass * (local - uniform)
+    assert torch.isfinite(shift).all() and shift.sum(-1).abs().max() < 1e-5
+    return uniform, shift
+
+
+def coefficients(ids, mask, advantage, group_size, mass):
+    base, shift = correction(ids, mask, advantage, group_size, mass)
+    return base, base + shift
 
 
 def dynamic_mass(k):
@@ -62,7 +69,7 @@ class PrefixTrainer(GRPOTrainer):
             counts = self.counts[-(p.size(0) // self.num_generations):]
             mass = torch.tensor([dynamic_mass(k) for k in counts], device=p.device)
             mass = mass.repeat_interleave(self.num_generations).view(-1, 1)
-        base, mixed = coefficients(inputs["completion_ids"], inputs["completion_mask"],
+        _, shift = correction(inputs["completion_ids"], inputs["completion_mask"],
                                    inputs["advantages"], self.num_generations, mass)
-        return loss - ((p - p.detach()) * (mixed - base)).sum(-1).mean()
+        return loss - ((p - p.detach()) * shift).sum(-1).mean()
 

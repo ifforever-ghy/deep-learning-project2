@@ -1,0 +1,16 @@
+{
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "trl": "0.18.1",
+  "peft": "0.15.2",
+  "accelerate": "1.7.0",
+  "transformers": "4.52.4",
+  "datasets": "3.6.0",
+  "matplotlib": "3.10.0",
+  "numpy": "2.4.6",
+  "scipy": "1.16.3",
+  "safetensors": "0.8.0",
+  "nbformat": "5.11.1",
+  "nbclient": "0.10.4",
+  "pandas": "2.2.3"
+}

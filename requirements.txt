@@ -8,4 +8,6 @@ safetensors==0.8.0
 numpy
 pandas
 matplotlib
+nbformat
+ipykernel
 

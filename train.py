@@ -66,6 +66,20 @@ def focused60(rows, rng):
     return chosen
 
 
+def mine(by_id, rates, n, seed, prioritize=True):
+    """Reproduce the two shuffled strata and the final shuffle in phase9.sample."""
+    rng = random.Random(seed)
+    out = []
+    for focus, size in ((True, 180), (False, 120)) if n == 300 else ((True, 90), (False, 60)):
+        pool = [q for q in rates if (re.sub(r"\d+", "N", by_id[q]["expression"]) == "N * N - N") == focus]
+        rng.shuffle(pool)
+        if prioritize:
+            pool.sort(key=lambda q: abs(rates[q] - .5) if 0 < rates[q] < 1 else (1 if rates[q] == 0 else 2))
+        out.extend(pool[:size])
+    rng.shuffle(out)
+    return [by_id[q] for q in out[:n]]
+
+
 def stream(args, cfg):
     """Use the saved ID order if available. Otherwise mine from a fresh parent."""
     assert digest(args.train) == SHA, "Expected the unmodified course train.csv"
@@ -74,7 +88,10 @@ def stream(args, cfg):
     by_id = {r["id"]: r for r in rows}
     n = cfg["steps"] * 2
     assert len(by_id) == 1800
-    path = args.order or ROOT / "orders" / f"{args.run}_{args.seed}.json"
+    name = "full" if n == 1800 else args.run
+    path = args.order or ROOT / "orders" / f"{name}_{args.seed}.json"
+    if args.order and not path.is_file():
+        raise FileNotFoundError(path)
     rng = random.Random(args.seed)
     if path.is_file():
         rows = [by_id[q] for q in json.loads(path.read_text())]
@@ -85,19 +102,14 @@ def stream(args, cfg):
     else:
         if not args.parent:
             raise ValueError("A continuation needs --parent RUN_DIRECTORY")
-        history = json.loads((args.parent / "groups.json").read_text())
-        rates = {r["id"]: r["exact"] for r in history}
+        if args.parent.resolve() == ROOT / "parent":
+            with (ROOT / "results/groups.csv").open(newline="") as f:
+                rates = {r["id"]: int(r["correct"])/8 for r in csv.DictReader(f) if r["run"] == "parent"}
+        else:
+            history = json.loads((args.parent / "groups.json").read_text())
+            rates = {r["id"]: r["exact"] for r in history}
         assert rates.keys() == by_id.keys()
-        # A new training run may produce different ties. Choose only by training outcomes.
-        rng.shuffle(rows)
-        if args.run != "focus":
-            rows.sort(key=lambda r: abs(rates[r["id"]] - .5))
-        def target(r):
-            return bool(re.fullmatch(r"\d+\s*\*\s*\d+\s*-\s*\d+", r["expression"]))
-        k = 180 if n == 300 else 90
-        rows = [r for r in rows if target(r)][:k] + [r for r in rows if not target(r)][:k * 2 // 3]
-        rng.shuffle(rows)
-        rows = rows[:n]
+        rows = mine(by_id, rates, n, args.seed, args.run != "focus")
     assert len(rows) == len({r["id"] for r in rows}) == n
     return rows
 
@@ -133,6 +145,11 @@ def initialize(base, cfg, parent):
                     w.zero_()
                     w[:, :8].copy_(old[name])
             set_peft_model_state_dict(model, weights)
+            for k, w in get_peft_model_state_dict(model).items():
+                block = w[:8] if ".lora_A." in k else w[:, :8]
+                assert torch.equal(block.cpu(), old[k])
+                if ".lora_B." in k:
+                    assert torch.count_nonzero(w[:, 8:]) == 0
     return model, count
 
 
@@ -171,6 +188,8 @@ def run(args):
     base = AutoModelForCausalLM.from_pretrained(PLAN["base"], revision=PLAN["revision"],
             torch_dtype=torch.bfloat16, attn_implementation="sdpa").to("cuda")
     model, count = initialize(base.requires_grad_(False).eval(), cfg, args.parent)
+    if args.parent and cfg["rank"] == 14:
+        set_seed(args.seed)
     turns = json.loads((ROOT / "model/prompt.json").read_text())[:-1]
     dataset = Dataset.from_list([dict(prompt=turns+[dict(role="user", content=r["expression"])],
                                       qid=r["id"], answer=int(r["answer"])) for r in rows])
@@ -200,7 +219,8 @@ def run(args):
             temperature=PLAN["temperature"], top_p=1., top_k=None, beta=PLAN["beta"],
             loss_type="grpo", num_iterations=1, bf16=True, gradient_checkpointing=True,
             gradient_checkpointing_kwargs={"use_reentrant": False}, use_vllm=False,
-            logging_steps=5, save_strategy="no", lr_scheduler_type="linear", report_to="none",
+            logging_steps=5, save_strategy="steps", save_steps=40 if args.parent else 150,
+            save_total_limit=2, lr_scheduler_type="linear", report_to="none",
             remove_unused_columns=False, seed=args.seed, disable_tqdm=True)
     trainer = PrefixTrainer(model=model, args=config, processing_class=tok, reward_funcs=reward,
                             train_dataset=dataset, callbacks=[Record()])

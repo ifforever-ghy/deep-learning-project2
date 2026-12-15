@@ -37,8 +37,8 @@
 \newcommand{\refentry}[2]{\par\noindent\hangindent=1.7em\hangafter=1\makebox[1.7em][l]{[#1]}#2\par}
 \captionsetup{hypcap=false,font=small,labelfont={bf,sf,color=deep},labelsep=quad,justification=raggedright,singlelinecheck=false,skip=5pt}
 \raggedbottom
-\newcommand{\shortseconds}{$\leq157$}
-\newcommand{\totalminutes}{41.2}
+\newcommand{\shortseconds}{139.65}
+
 \begin{document}\color{ink}
 {\sffamily\bfseries\fontsize{25}{29}\selectfont Learning arithmetic with terminal rewards\\and prefix credit\par}
 \vspace{3pt}
@@ -74,7 +74,7 @@ The submitted model gained 154 correct answers over the supplied GRPO baseline, 
 
 \lab{Competition result.} The rank-14 submission scored \textbf{0.97222 public} and \textbf{0.97857 private} on Kaggle [1]. The two partitions account for 30\% and 70\% of the 600 test questions. I report the leaderboard scores only for \ttt{EXP089\_short14}. Its parent, \ttt{EXP077\_arm1\_42}, had the highest validation accuracy.
 
-\lab{Evaluation protocol.} With the final prompt, each input received one greedy completion of at most 96 new tokens with no reranking. I applied the course parser directly to the generated text. All 600 submitted answers parsed successfully.
+\lab{Evaluation protocol.} For each input, the final model generated one greedy completion of at most 96 new tokens. I applied the course parser directly to the generated text. All 600 submitted answers parsed successfully.
 \newpage
 \sect{1}{How the prompt changed the task}
 The course splits contain 1,800 training, 300 validation and 600 test questions [1]. There are six expression families, with 300 training and 50 validation rows apiece. I found no identical expression strings across training and validation. For early screens I held out training rows, grouping multiply--subtract expressions by their unordered pair of factors. This keeps a change in the subtrahend or a reversal of the factors from turning a development item into a near duplicate of a fitting example. The full-data runs later used all 1,800 training rows.
@@ -110,11 +110,11 @@ Six examples, separate product line &45/50&249/250&294/300\\\bottomrule
 
 Fourteen of the 17 additional correct answers between the first and last rows came from multiply--subtract. The last comparison also changed the placement of the subtraction example, so it does not isolate the effect of the line break. The earlier four-example frozen run on a T4 scored 278/300. That one-question difference across replays is the same size as the final model's gain over the frozen six-example control.
 
-The separate line places the product immediately before the final subtraction. The model still has to supply the digits. On $66\times78-26$, for example, neither demonstration contains the intermediate result. The rank-8 model returned the correct answer, 5122.
+The separate line places the product immediately before the final subtraction. The model still has to supply the digits. On $66\times78-26$, for example, neither demonstration contains the intermediate result. Both models returned the correct answer, 5122.
 \newpage
 \sect{2}{Choosing the optimization budget}
 \sub{Group size and question coverage}
-The supplied rank-8 baseline used four completions per question, a 64-token limit and KL coefficient 0.02. Its 150 updates at an initial learning rate of $2\times10^{-5}$ took 289 seconds on a Tesla T4. In a training-only screen with 100 multiply--subtract questions and 40 from each other family, increasing the group size from four to eight raised the mean number of target questions solved from 52.33 to 53.67 over three seeds. The larger group improves the chance of seeing a different reward. At a fixed batch of 16 completions it halves the number of distinct questions per update. On official validation the three early eight-sample runs solved 278, 277 and 279 questions. None surpassed the previous 279.
+The supplied rank-8 baseline used four completions per question, a 64-token limit and KL coefficient 0.02. Its 150 updates at an initial learning rate of $2\times10^{-5}$ took 289 seconds on a Tesla T4. In a training-only screen with 100 multiply--subtract questions and 40 from each other family, increasing the group size from four to eight raised the mean number of target questions solved from 52.33 to 53.67 over three seeds. A larger group increases the chance of sampling distinct rewards. At a fixed batch of 16 completions it halves the number of distinct questions per update. On official validation the three early eight-sample runs solved 278, 277 and 279 questions. None surpassed the previous 279.
 
 \begin{minipage}{\linewidth}
 \captionof{table}{Coverage and supervision with the final fixed prompt. All columns are correct counts on the same 300 validation questions. The two rightmost columns separate the SFT warm start from the subsequent policy updates.}
@@ -166,10 +166,10 @@ TRL computes the clipped policy loss and a KL penalty against the frozen referen
 \]
 Its forward value is zero, while its derivative replaces the uniform policy coefficient and preserves the KL term. This implementation assumes one on-policy update per batch. A multi-epoch clipped objective would require a different treatment.
 
-A prefix can separate samples for incidental reasons, such as whitespace. Once a branch contains a single completion, its subsequent tokens receive no further prefix differences, even if a later digit causes the error. Keeping 82\% uniform credit in the parent run limits reliance on this eight-sample estimate.
+A prefix can separate samples for incidental reasons, such as whitespace. Once a branch contains a single completion, its subsequent tokens receive no further prefix differences, even if a later digit causes the error. Keeping 82\% uniform credit in the parent run limits reliance on this eight-sample estimate. Across all 935 updates in the submitted lineage, the largest recorded absolute change in total credit per completion was $1.79\times10^{-7}$.
 \newpage
 \sect{4}{Does the reward distinguish better answers?}
-The first intervention changes \emph{where} the policy receives credit. The second changes \emph{which} answers earn it. For a valid wrong prediction $p$ and training label $y$ of the same sign, I matched their digits from the units place and added
+Prefix weighting changes how the model distributes an advantage across tokens. The digit experiment changes the reward that defines that advantage. For a valid wrong prediction $p$ and training label $y$ of the same sign, I matched their digits from the units place and added
 \[
  0.15\,\frac{\text{number of matching aligned digits}}
                    {\max(\text{digits in }|p|,\ \text{digits in }|y|)}
@@ -203,39 +203,70 @@ Paired change &$-2$&$+3$&$-1$&0\\\bottomrule
 \end{minipage}
 
 \sub{How much weight should the prefix receive?}
-At seed 42, weights of 0, 9, 18 and 27\% gave 294, 295, 297 and 294 correct. The 18\% run recovered three questions and lost none relative to uniform credit. With three discordant pairs, an exact two-sided sign test gives $p=0.25$ even before accounting for selection. The same intervention cost answers at both other seeds. I retained the 18\% run as the parent of the rank experiment, with no evidence for a seed-averaged gain.
+At seed 42, weights of 0, 9, 18 and 27\% gave 294, 295, 297 and 294 correct. The 18\% run recovered three questions and lost none relative to uniform credit. With three discordant pairs, an exact two-sided sign test gives $p=0.25$ even before accounting for selection. The same intervention cost answers at both other seeds. I retained the 18\% run for the rank comparison. Its three-seed average was identical to that of uniform credit.
 \newpage
 \sect{5}{Training signal and data selection}
-\sub{What changed during training}
+\sub{Reward during the two training stages}
 \begin{minipage}{\linewidth}
 \centering
-\begin{tikzpicture}[x=12.8cm,y=1cm,font=\sffamily\footnotesize]
-\node[anchor=west,deep] at (0,0.97){Rank 8, 18\% prefix \enspace$\cdot$\enspace 14,400 on-policy completions};
-\fill[light](0,0.32) rectangle (1,0.70);
-\fill[deep](0,0.32) rectangle (0.92133,0.70);
-\node[anchor=east,text=white] at (0.917,0.51){Mean training reward \enspace 0.92133};
-\foreach \x/\labx in {0/0,0.1/0.1,0.25/0.25,0.5/0.5,0.75/0.75,1/1} {
-\draw[rulegray] (\x,0.32)--(\x,0.22);
-\node[below,note] at (\x,0.24){\labx};}
-\end{tikzpicture}\par\vspace{9pt}
-\begin{tikzpicture}[x=0.009cm,y=0.043cm,font=\sffamily\footnotesize]
-\foreach \y in {20,30,40,50} {\draw[rulegray,thin] (50,\y)--(900,\y);\node[left,note] at (50,\y){\y};}
-\foreach \x in {50,300,600,900} {\node[below,note] at (\x,17){\x};}
-\draw[deep,thick] plot coordinates {(50,48)(100,51)(150,50.33)(200,48.25)(250,45.4)(300,43.33)(350,42.57)(400,41.50)(450,40.78)(500,40.7)(550,39.55)(600,38.08)(650,37.15)(700,36.21)(750,35.2)(800,34.81)(850,34.53)(900,34.055)};
-\draw[rust,thick,dashed] plot coordinates {(50,48)(100,47.5)(150,47.33)(200,46.75)(250,45.8)(300,43.33)(350,42.14)(400,41)(450,40.67)(500,38.4)(550,37.55)(600,36.5)(650,35.85)(700,35.36)(750,35)(800,34.5)(850,34.06)(900,33.22)};
-\node[above] at (475,55){Cumulative groups with distinct rewards (\%)};
-\node[below] at (475,8){Update};
-\node[deep,anchor=west] at (950,49){9\% prefix};
-\node[rust,anchor=west] at (950,37){27\% prefix};
-\node[anchor=west] at (950,25){18\% parent};
-\node[anchor=east] at (1470,49){34.06\%};
-\node[anchor=east] at (1470,37){33.22\%};
-\node[anchor=east] at (1470,25){31.50\%};
+\begin{tikzpicture}[x=1cm,y=1cm,font=\sffamily\footnotesize]
+\begin{scope}[shift={(0,0)}]
+\node[anchor=west,deep,font=\sffamily\small\bfseries] at (-0.1,2.98){Rank 8 \enspace Full pass};
+\node[anchor=east,deep] at (8.1,2.98){0.921};
+\draw[rulegray,thin] (0,0.00)--(8.1,0.00);
+\node[left,note] at (0,0.00){0.6};
+\draw[rulegray,thin] (0,0.63)--(8.1,0.63);
+\node[left,note] at (0,0.63){0.7};
+\draw[rulegray,thin] (0,1.26)--(8.1,1.26);
+\node[left,note] at (0,1.26){0.8};
+\draw[rulegray,thin] (0,1.89)--(8.1,1.89);
+\node[left,note] at (0,1.89){0.9};
+\draw[rulegray,thin] (0,2.52)--(8.1,2.52);
+\node[left,note] at (0,2.52){1.0};
+\node[below,note] at (0.00,0){0};
+\node[below,note] at (1.35,0){150};
+\node[below,note] at (2.70,0){300};
+\node[below,note] at (4.05,0){450};
+\node[below,note] at (5.40,0){600};
+\node[below,note] at (6.75,0){750};
+\node[below,note] at (8.10,0){900};
+\draw[deep,thin,dashed] (0,2.024)--(8.1,2.024);
+\draw[deep,thick,line join=round] plot[mark=*,mark size=1.05pt] coordinates {(0.2700,1.9281)(0.5400,1.6341)(0.8100,1.5868)(1.0800,1.7797)(1.3500,1.8624)(1.6200,1.7863)(1.8900,2.0711)(2.1600,2.0724)(2.4300,2.0580)(2.7000,2.2326)(2.9700,1.9845)(3.2400,2.1066)(3.5100,2.0501)(3.7800,2.0934)(4.0500,2.3231)(4.3200,2.1564)(4.5900,2.1512)(4.8600,2.0016)(5.1300,2.0659)(5.4000,2.0619)(5.6700,2.0462)(5.9400,2.0423)(6.2100,2.0383)(6.4800,2.2431)(6.7500,1.9582)(7.0200,2.2273)(7.2900,1.8388)(7.5600,2.0672)(7.8300,2.0974)(8.1000,2.1656)};
+\node[below] at (4.05,-0.41){Update};
+\end{scope}
+\begin{scope}[shift={(9.2,0)}]
+\node[anchor=west,rust,font=\sffamily\small\bfseries] at (-0.1,2.98){Rank 14 \enspace Continuation};
+\node[anchor=east,rust] at (5.3,2.98){0.719};
+\draw[rulegray,thin] (0,0.00)--(5.3,0.00);
+\node[left,note] at (0,0.00){0.6};
+\draw[rulegray,thin] (0,0.63)--(5.3,0.63);
+\node[left,note] at (0,0.63){0.7};
+\draw[rulegray,thin] (0,1.26)--(5.3,1.26);
+\node[left,note] at (0,1.26){0.8};
+\draw[rulegray,thin] (0,1.89)--(5.3,1.89);
+\node[left,note] at (0,1.89){0.9};
+\draw[rulegray,thin] (0,2.52)--(5.3,2.52);
+\node[left,note] at (0,2.52){1.0};
+\node[below,note] at (0.00,0){0};
+\node[below,note] at (0.76,0){5};
+\node[below,note] at (1.51,0){10};
+\node[below,note] at (2.27,0){15};
+\node[below,note] at (3.03,0){20};
+\node[below,note] at (3.79,0){25};
+\node[below,note] at (4.54,0){30};
+\node[below,note] at (5.30,0){35};
+\draw[rust,thin,dashed] (0,0.752)--(5.3,0.752);
+\draw[rust,thick,line join=round] plot[mark=*,mark size=1.05pt] coordinates {(0.7571,1.0237)(1.5143,0.2362)(2.2714,1.1419)(3.0286,0.6694)(3.7857,0.1496)(4.5429,0.4568)(5.3000,1.5829)};
+\node[below] at (2.65,-0.41){Update};
+\end{scope}
 \end{tikzpicture}
-\captionof{figure}{Training reward at seed 42. The bar shows the full-run mean for the rank-8 parent. The lines show how often samples of the same question earned different rewards in two matched runs, accumulated through each update. The table lists the final active fractions.}
+\captionof{figure}{Mean course reward over successive blocks of 30 updates for the parent and five updates for the continuation. Dashed lines show stage means. Each update includes two questions and 16 sampled completions.}
 \end{minipage}
+
+Over the first and last 150 parent updates, mean reward rose from 0.879 to 0.930 while the number of active groups fell from 139 to 80 out of 300. The continuation used 70 questions that had all produced mixed outcomes during the parent run. Their historical mean was 0.626. On these same IDs the continuation averaged 0.719, with 48 active groups. Selection on earlier errors makes regression to the mean a plausible explanation for part of that change.
+
 \sub{Selecting questions by past outcomes}
-A high average reward can coincide with little information for GRPO. In the rank-8 parent, 1,233 of 1,800 groups had identical rewards. To test whether the remaining questions were more useful, I drew 300 training IDs, including 180 multiply--subtract questions. Within each stratum I either shuffled the pool or prioritized groups whose earlier fraction correct was closest to one half. Each run started from the same rank-8 weights and sampled fresh completions.
+In the parent run, 1,233 of 1,800 groups had identical rewards. To test whether selecting uncertain questions helped, I drew 300 training IDs, including 180 multiply--subtract questions. Within each stratum I either shuffled the pool or prioritized groups whose earlier fraction correct was closest to one half. Each run started from the same rank-8 weights and sampled fresh completions.
 
 \begin{minipage}{\linewidth}
 \captionof{table}{Focused continuation for 150 updates at $5\times10^{-7}$. Prior mixed counts selected questions with both right and wrong historical samples. Active refers to new rewards.}
@@ -263,10 +294,10 @@ Ranks 8 and 14 give 540,672 and 946,176 parameters. Rank 15 would require 1,013,
 To expand the parent adapter, I copied its eight rows of $A$ and eight columns of $B$. The extra rows of $A$ used the fresh initialization and the extra columns of $B$ started at zero. With $\alpha/r=2$ in both stages the initial update was unchanged. All 14 dimensions were trainable. The new columns of $B$ acquired nonzero entries during training.
 
 \begin{minipage}{\linewidth}
-\captionof{table}{Training from the same frozen base on one NVIDIA A100-SXM4 40 GB. Times cover optimization and rollout generation. Each continuation reloads the 900-step parent. The 35-step entry bounds optimization by the elapsed time from launch to validation, including setup.}
+\captionof{table}{Training from the same frozen base on one NVIDIA A100-SXM4 40 GB. Times cover optimization and rollout generation. Each continuation reloads the 900-step parent. Times exclude validation. The submitted adapter inherits the cost of its parent.}
 {\tb\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}\toprule
 Run & $r/\alpha$ & Questions & Steps & Seconds & $ab-c$ & Correct\\\midrule
-Parent & $8/16$ &1,800&900&2,316&47/50&297\\
+Parent & $8/16$ &1,800&900&2,316.08&47/50&297\\
 Continue & $8/16$ &150&75&300&45/50&292\\
 Expand & $14/28$ &150&75&311&46/50&294\\
 Submitted & $14/28$ &70&35&\shortseconds&46/50&295\\\bottomrule
@@ -277,29 +308,38 @@ Submitted & $14/28$ &70&35&\shortseconds&46/50&295\\\bottomrule
 The two 75-step arms saw the same 150 training questions in the same order, including 90 multiply--subtract items. Both used a fresh optimizer, dynamic credit and the course reward. Rank 14 gained two answers and lost none against rank 8. The shorter run used the first 70 IDs, including 41 multiply--subtract problems. Its linear decay ended at step 35, so it is a separate schedule. It lost two previously correct answers and recovered none against the parent.
 
 \sub{Reproduction settings}
-The parent used seed 42, BF16 base weights, FP32 trainable factors, zero LoRA dropout and a linear learning rate starting at $2\times10^{-6}$. Continuations started at $2\times10^{-7}$. All used two questions per update, eight samples per question, temperature 0.9 and KL coefficient 0.02. The submitted lineage used 14,960 sampled completions and at most 41.3 minutes of training. No SFT or additional labeled questions entered this lineage.
+The parent used AdamW, seed 42, BF16 base weights, FP32 trainable factors, zero LoRA dropout and a linear learning rate starting at $2\times10^{-6}$. Continuations started at $2\times10^{-7}$. All used two questions per update, eight samples per question, temperature 0.9 and KL coefficient 0.02. The submitted lineage used 14,960 sampled completions and 40.93 minutes of training. Peak allocated GPU memory was 3.93 GiB in both stages. No SFT or additional labeled questions entered this lineage.
+
+\sub{How often the dynamic rule mattered}
+Of the 70 groups, 22 received no prefix correction. Another 21 received a weight of 0.10 and 24 received 0.25. Only three groups contained a single correct sample and therefore received the largest weight, 0.35. The effective intervention was modest even on questions chosen for uncertainty.
 \newpage
 \sect{7}{What the model got wrong}
-\sub{Reading the generated arithmetic}
-The rank-8 parent and submitted model made three errors in common. The paired audit found no newly solved questions after the 35-step continuation. Thus any item answered correctly by the submitted model was also correct under its parent. The examples below use official validation labels. The intermediate steps in the discussion come from the parent model's recorded text.
+\sub{Three predictions changed after rank expansion}
+The two checkpoints returned the same integer on 297 of 300 validation questions. Of the remaining three, two answers changed from correct to incorrect and one changed between two incorrect values. The submitted model parsed successfully on every question. Four of its five misses came from multiply--subtract and one from addition.
 
 \begin{minipage}{\linewidth}
-\captionof{table}{Paired validation examples. The last column describes how the prediction relates to the task or where the rank-8 trace first fails. A correct final line does not certify every intermediate token.}
-{\tb\begin{tabularx}{\linewidth}{@{}lrrX@{}}
+\captionof{table}{Two successes and all five errors of the submitted model. The last column describes the generated rank-14 text. The labels come from the validation file.}
+{\tb\begin{tabularx}{\linewidth}{@{}lrrrX@{}}
 \toprule
-Expression & Label & Rank 8 & Trace observation\\\midrule
-$50+8\times9$ &122&122&Both outputs agree with multiplication taking precedence.\\
-$78\times97-68$ &7498&7498&The tens product was 7020. An earlier run used 6820.\\
-$63\times73-16$ &4583&4593&The two partials were correct. Their sum was written as 4609.\\
-$57\times79-22$ &4481&4381&The model wrote $4560-57=4403$ after rounding 79 up to 80.\\
-$59\times80-82$ &4638&4510&The model reached 4720, then introduced an extra subtraction of $59\times2$.\\
+Expression & Label & Rank 8 & Rank 14 & Observation\\\midrule
+$50+8\times9$ &122&122&122&The model reduced the product to 72 first.\\
+$66\times78-26$ &5122&5122&5122&It combined 4620 and 528 into 5148 before subtracting 26.\\
+\midrule
+$63\times73-16$ &4583&4593&4593&It wrote $4410+189=4609$.\\
+$57\times79-22$ &4481&4381&4381&It wrote $4560-57=4403$.\\
+$78\times97-68$ &7498&7498&7308&The first partial product changed from 7020 to 6820.\\
+$59\times80-82$ &4638&4510&4756&It added a second term of $59\times2$ after obtaining 4720.\\
+$11+88$ &99&99&109&It returned 109 directly and repeated it on the final line.\\
 \bottomrule\end{tabularx}}
 \end{minipage}
 
-\sub{Interpretation and limits}
-The first two failures occurred after a valid decomposition. The last failure changed the expression itself. Both failure modes can yield fluent, well-formatted text and partial digit agreement. The reward cannot identify the first wrong operation from the final line alone. Prefix differences localize a divergence between sampled strings, but the decisive arithmetic error can occur much later.
+\sub{Where a terminal reward falls short}
+On $59\times80-82$, both models generated an extra term of 118. The parent subtracted it and the continuation added it. The two traces earned the same exact-match grade even though the sign changed. On the first two multiply--subtract errors, the partial products were sound but the model combined them incorrectly. In each case, a well-formed final answer hid a different failure.
 
-Validation was consulted repeatedly during prompt and checkpoint selection. The frozen prompt comparison gave the largest gain. The rank and credit comparisons moved only a few answers, with no consistent advantage across seeds for the credit rule. A stronger follow-up would freeze the prompt and stopping rule before evaluating multiple independent rank-14 runs.
+The rank-14 run also lost a correct tens product and a simple addition. This makes it difficult to attribute the changes to greater multiplication capacity. The validation set was consulted repeatedly during prompt and checkpoint selection. The clearest gain came from the frozen prompt comparison. To test rank directly, I would fix the prompt, training order and stopping rule, then compare several seeds at both ranks with the same update budget.
+
+\sub{Independent replay}
+I reloaded both checkpoints on an RTX 5070 Ti with PyTorch 2.8.0 and the archived decoder. Rank 14 again scored 295/300, with 298 identical answers. It recovered $11+88$ but missed $48\times64-67$, giving 100 easy, 100 medium and 95 hard. Rank 8 scored 296/300 with 297 identical answers. Hardware and software changed together. The main comparison of these two adapters uses their original A100 runs.
 
 \sub{References and implementation credits}
 \begingroup\small\setlength{\parskip}{3pt}

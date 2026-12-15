@@ -1,4 +1,4 @@
-"""Evaluate the frozen six-shot policy or fit a validation-only SFT control.
+"""Evaluate the frozen six-shot policy or fit an SFT control on the training split.
 
 The control is evaluated on validation. Supervised learning uses train.csv only.
 """

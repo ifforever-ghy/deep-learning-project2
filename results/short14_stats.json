@@ -1,0 +1,14 @@
+{
+  "parameters": 946176,
+  "weight_sha256": "6b1c71eaa1c8122e025dfaf2991a5a6a2bf0eae5215ad5087d680cea69bc7c54",
+  "groups": 70,
+  "zero_pct": 31.429,
+  "reward": 0.71929,
+  "seconds": 139.65,
+  "peak_gib": 3.933,
+  "gpu": "NVIDIA A100-SXM4-40GB",
+  "torch": "2.14.1+cu130",
+  "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "marked": 476,
+  "active": 376
+}
