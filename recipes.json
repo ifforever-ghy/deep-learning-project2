@@ -1,0 +1,72 @@
+{
+  "base": "Qwen/Qwen2.5-0.5B-Instruct",
+  "revision": "7ae557604adf67be50417f59c2c2f167def9a775",
+  "seed": 42,
+  "temperature": 0.9,
+  "group": 8,
+  "batch": 16,
+  "cap": 96,
+  "beta": 0.02,
+  "targets": [
+    "q_proj",
+    "v_proj"
+  ],
+  "runs": {
+    "focused60": {"rank": 8, "steps": 30, "lr": 0.000002, "mix": 0},
+    "focus": {"rank": 8, "steps": 150, "lr": 0.0000005, "mix": 0.18},
+    "parent": {
+      "rank": 8,
+      "steps": 900,
+      "lr": 0.000002,
+      "mix": 0.18
+    },
+    "uniform": {
+      "rank": 8,
+      "steps": 900,
+      "lr": 0.000002,
+      "mix": 0
+    },
+    "prefix09": {
+      "rank": 8,
+      "steps": 900,
+      "lr": 0.000002,
+      "mix": 0.09
+    },
+    "prefix27": {
+      "rank": 8,
+      "steps": 900,
+      "lr": 0.000002,
+      "mix": 0.27
+    },
+    "mined": {
+      "rank": 8,
+      "steps": 150,
+      "lr": 5e-7,
+      "mix": 0.18
+    },
+    "dynamic": {
+      "rank": 8,
+      "steps": 150,
+      "lr": 5e-7,
+      "mix": "dynamic"
+    },
+    "continue8": {
+      "rank": 8,
+      "steps": 75,
+      "lr": 2e-7,
+      "mix": "dynamic"
+    },
+    "expand14": {
+      "rank": 14,
+      "steps": 75,
+      "lr": 2e-7,
+      "mix": "dynamic"
+    },
+    "short14": {
+      "rank": 14,
+      "steps": 35,
+      "lr": 2e-7,
+      "mix": "dynamic"
+    }
+  }
+}

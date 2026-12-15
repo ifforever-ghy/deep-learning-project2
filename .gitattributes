@@ -1,0 +1,9 @@
+* text=auto eol=lf
+submission.csv -text
+*.pdf binary
+*.safetensors binary
+model/*.py -text
+model/*.json -text
+model/adapter/* -text
+results/*.csv -text
+

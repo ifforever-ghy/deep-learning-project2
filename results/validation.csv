@@ -1,0 +1,34 @@
+phase,experiment,seed,split,easy,medium,hard,correct,n,multiply_subtract,parameters,notes
+0,course_frozen,,validation,95,41,3,139,300,,0,course prompt
+0,course_grpo,42,validation,96,43,2,141,300,,540672,150 updates on T4
+0,course_sft,42,validation,100,64,5,169,300,,540672,two epochs
+0,course_sft_grpo,42,validation,100,67,7,174,300,,540672,two epochs then 150 updates
+1,EXP010_Uniform_42,42,validation,99,99,81,279,300,32,540672,four demonstrations
+3,EXP033_G8_42,42,validation,99,99,80,278,300,31,540672,four demonstrations
+3,EXP033_G8_17,17,validation,98,99,80,277,300,31,540672,four demonstrations
+3,EXP033_G8_2026,2026,validation,99,99,81,279,300,32,540672,four demonstrations
+4,frozen_original,,validation,98,99,80,277,300,31,0,A100 replay
+4,frozen_grouped,,validation,99,100,91,290,300,41,0,six demonstrations
+4,EXP042_focus_2026,2026,validation,99,99,91,289,300,41,540672,30 updates
+5,EXP053_reset_sub,,validation,99,100,95,294,300,45,0,final prompt
+5,EXP053_seed2026,2026,validation,99,100,95,294,300,45,540672,60 training rows
+6,EXP054_full,2026,validation,100,100,96,296,300,46,540672,uniform
+6,EXP063_seed42,42,validation,99,100,95,294,300,45,540672,uniform
+6,EXP063_seed17,17,validation,,,,295,300,46,540672,uniform
+8,EXP077_arm1_2026,2026,validation,99,100,95,294,300,45,540672,prefix
+8,EXP077_arm1_42,42,validation,100,100,97,297,300,47,540672,validation leader and parent
+8,EXP077_arm1_17,17,validation,99,100,95,294,300,45,540672,prefix
+8,EXP077_arm2_2026,2026,validation,99,100,95,294,300,45,540672,uniform digit bonus
+8,EXP077_arm3_2026,2026,validation,99,99,96,294,300,46,540672,prefix digit bonus
+9,EXP078_prefix27,42,validation,99,99,96,294,300,46,540672,prefix 27 percent
+9,EXP079_prefix09,42,validation,100,100,95,295,300,45,540672,prefix 9 percent
+9,EXP081_focus,42,validation,99,99,95,293,300,46,540672,random within strata
+9,EXP082_mined,42,validation,99,100,94,293,300,44,540672,mined
+9,EXP083_dynamic,42,validation,99,100,96,295,300,46,540672,mined dynamic
+10,EXP085_low_dynamic,42,validation,99,99,94,292,300,45,540672,75 steps
+10,EXP088_rank14,42,validation,99,99,96,294,300,46,946176,75 steps
+10,EXP087_step450,42,validation,99,100,95,294,300,46,540672,parent snapshot
+10,EXP087_step600,42,validation,,,,293,300,,540672,parent snapshot
+10,EXP087_step750,42,validation,99,100,96,295,300,46,540672,parent snapshot
+11,EXP089_short14,42,validation,99,100,96,295,300,46,946176,35 steps submitted
+
