@@ -21,6 +21,7 @@ The early counts are historical results. The portable launcher reconstructs the 
 ## Read-only verification
 
 ```bash
+python check_console.py
 python check_early.py --data data
 python early.py coverage120 --plan-only
 python early.py repeat60 --plan-only
@@ -79,6 +80,12 @@ The original per-question mining file is unavailable. Use the same regenerated `
 * The group-size arms use the same 60 prompt draws over 30 updates. Four samples produce 240 completions and eight produce 480. The historical target means were 52.33% and 53.67%. The validation variant samples its 60 prompts from the full training pool and scores on the official 300 instead of the development set.
 
 ## Final training and source records
+
+The [complete transcripts](training_transcripts.ipynb) cover four development screens, five full training runs and the short continuation. Each output cell displays a saved training process followed by its evaluation process. The [console directory](results/console) contains both original logs for each run with standardized filenames and unchanged contents. The [manifest](results/console/manifest.json) records SHA-256 digests and the largest observed difference between a logged reward and the mean reward recomputed from the corresponding 80 training completions.
+
+The source audit compared 979 logging intervals with 78,320 parsed training samples. The largest absolute difference was below 2.4e-8. Evaluation counts were checked against 960 development predictions, 480 reserved predictions and 1,800 official validation predictions. The raw responses were checked against the original course files before publication. The public checker independently verifies the console records against the saved counts. The development logs also print a family-balanced score that can differ from the fraction of questions answered correctly.
+
+The original Colab reviews retain 16 outputs from Phase VIII and five from Phase XI. The early Colab extract has no saved outputs. This transcript collection only covers the two phases for which original training and evaluation logs were available.
 
 The [training commands](README.md#training-and-evaluation) include all three seeds, SFT, the digit reward, credit weights and the continuations. Use [recipes.json](recipes.json) and [credit.py](credit.py) for exact settings. Each continuation starts from the 900-update parent. The submitted run uses its own 35-update decay schedule. The uniform Phase VI control retains its recorded validation score. Its group log was unavailable for verification, so the active count is blank. Table 4 measures tie breaking by comparing scores on the same sampled responses within each digit run.
 

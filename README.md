@@ -18,6 +18,8 @@ Kaggle scored the submitted rank-14 file **0.97222 public** and **0.97857 privat
 
 ## Start here
 
+[Complete training and evaluation transcripts](training_transcripts.ipynb) include all 979 five-step records for ten A100 runs from Phases VIII and XI. The notebook reads the [original console logs](results/console) on CPU. The saved Colab notebooks and this later offline replay are listed separately below. Run `python check_console.py` to check all 20 logs and the two published adapter hashes with the Python standard library.
+
 For a table-by-table guide, see [Experiments and evidence](EXPERIMENTS.md). The [training history notebook](training_history.ipynb) checks all 187 logging intervals against the original sampled group counts and plots reward, loss, gradient norm and learning rate. It runs on CPU without course files or model downloads.
 
 The [early training notebook](notebooks/archive/NYU_Project2_GRPO.ipynb) preserves the original Colab warm-start cells without saved outputs. The [Phase VIII](notebooks/archive/NYU_Phase_VIII_Credit.ipynb) and [Phase XI](notebooks/archive/NYU_Phase_XI_Rank14.ipynb) notebooks preserve the original executed reviews. Their optional training cells were disabled. For a new run from this repository use the portable commands below and in the experiment guide.

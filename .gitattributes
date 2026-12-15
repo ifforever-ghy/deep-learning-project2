@@ -10,4 +10,5 @@ model/adapter/* -text
 results/*.csv -text
 notebooks/archive/** -text
 results/history/** -text
+results/console/*.log -text
 

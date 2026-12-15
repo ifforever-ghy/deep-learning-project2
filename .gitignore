@@ -3,6 +3,7 @@ __pycache__/
 *.log
 !results/history/EXP077_arm1_42.log
 !results/history/EXP089_short14.log
+!results/console/*.log
 *.aux
 *.out
 *.fls

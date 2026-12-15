@@ -1,0 +1,5 @@
+GPU NVIDIA A100-SXM4-40GB [38.66, 39.49]
+SCORE EXP073_screen balanced 99.167 product 95.0 correct 236 invalid 0 noEOS 0 max 88 seconds 11.81
+RESULT EXP073_screen 99.167 target 76 / 80 other_misses 0 invalid 0 noEOS 0
+SCORE EXP073_screen_hold balanced 96.875 product 87.5 correct 114 invalid 0 noEOS 0 max 88 seconds 7.12
+RESULT EXP073_screen_hold 96.875 target 35 / 40 other_misses 1 invalid 0 noEOS 0
